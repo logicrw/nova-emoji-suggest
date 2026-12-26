@@ -55,7 +55,7 @@ def check_dict_order():
             assert k > prev, f"line {i} not strictly sorted by UTF-8 bytes"
             prev = k
             count += 1
-            if "📠".encode("utf-8") in parts[1]:
+            if "📠".encode() in parts[1]:
                 has_fax = True
     assert count > 7000, f"unexpected count {count}"
     assert has_fax, "expected 0xA0-byte emoji 📠 in dict"
@@ -194,7 +194,7 @@ def main():
     RimeSimulateKeySequence(sid, b"nihc")
     b_next = parse_tree(get_prop(sid, "nova_tree"))
     assert b_next and b_next[0]["text"] == "你好", f"post-commit typing broken: {b_next}"
-    print(f"[PASS] direct commit '😄' + subsequent typing '你好' clean")
+    print("[PASS] direct commit '😄' + subsequent typing '你好' clean")
 
     # 1b. Multi-block sentence tail word '今天很开心' (flypy: jbtmhfkdxb) -> prefix + emoji commit!
     RimeClearComposition(sid)
@@ -225,7 +225,7 @@ def main():
     focused = [b for b in blocks if "f" in b["flags"].split("a")[0]]
     assert focused and focused[0]["text"] == "天气", f"expected tail focus: {blocks}"
     assert "☁️" in [a["text"] for a in focused[0]["alts"]], f"expected ☁️ on tail focus: {focused}"
-    print(f"[PASS] tail block focus '天气' -> injected ☁️")
+    print("[PASS] tail block focus '天气' -> injected ☁️")
 
     # Move focus left to '开心' block [0, 4) via Shift+Tab (twice: '天气' -> '的' -> '开心')
     RimeProcessKey(sid, 0xff09, 1)  # Shift+Tab -> '的'
@@ -235,7 +235,7 @@ def main():
     cur_input = get_prop(sid, "nova_tree_input")
     assert focused and focused[0]["text"] == "开心" and focused[0]["to"] < len(cur_input), f"expected non-tail focus: {blocks}"
     assert "😄" not in [a["text"] for a in focused[0]["alts"]], f"MUST NOT inject on non-tail focus: {focused}"
-    print(f"[PASS] mid-sentence non-tail focus '开心' cleanly skips emoji injection")
+    print("[PASS] mid-sentence non-tail focus '开心' cleanly skips emoji injection")
 
     # 1d. Aux code red-line: uppercase aux code must NOT inject emoji
     RimeClearComposition(sid)
@@ -243,7 +243,7 @@ def main():
     blocks = parse_tree(get_prop(sid, "nova_tree"))
     all_alts = [a["text"] for b in blocks for a in b["alts"]]
     assert "😄" not in all_alts, f"aux code violated red-line: {blocks}"
-    print(f"[PASS] aux code red-line respected")
+    print("[PASS] aux code red-line respected")
 
     # 1e. Dict boundary words: first ('一丁点' yidy) & 0xA0-byte emoji ('传真' irvf -> 📠)
     RimeClearComposition(sid)
@@ -251,7 +251,7 @@ def main():
     blocks = parse_tree(get_prop(sid, "nova_tree"))
     all_alts = [a["text"] for b in blocks for a in b["alts"]]
     assert "📠" in all_alts, f"expected 📠 for 传真, got {blocks}"
-    print(f"[PASS] 0xA0-byte UTF-8 emoji '传真' -> 📠 verified")
+    print("[PASS] 0xA0-byte UTF-8 emoji '传真' -> 📠 verified")
 
     RimeDestroySession(sid)
 
@@ -275,7 +275,7 @@ def main():
     RimeSimulateKeySequence(sid2, b"kaix")
     blocks = parse_tree(get_prop(sid2, "nova_tree"))
     assert "😄" not in [a["text"] for b in blocks for a in b["alts"]]
-    print(f"[PASS] quanpin pending 'kaix' safely skipped")
+    print("[PASS] quanpin pending 'kaix' safely skipped")
 
     # === 3. Latency benchmark (100 rounds) ===
     t0 = time.perf_counter()
@@ -291,7 +291,8 @@ def main():
     # Check logs for any hook error/timeout/disabled
     for fn in sorted(os.listdir(logdir)):
         if "ERROR" in fn or "WARNING" in fn:
-            content = open(os.path.join(logdir, fn)).read()
+            with open(os.path.join(logdir, fn), encoding="utf-8") as fh:
+                content = fh.read()
             if "nova_hooks" in content or "emoji-suggest" in content:
                 print(f"[FAIL] hook warning/error in {fn}:\n{content}")
                 sys.exit(1)
