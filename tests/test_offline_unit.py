@@ -211,7 +211,7 @@ class TestHookLuaStaticInvariants(unittest.TestCase):
             "on_commit = function()",
             'ctx:get_option("ascii_mode")',
             "info.is_table",
-            'info.input:gsub("V", ""):find("%u")',
+            'layout_input:gsub("V", ""):find("%u")',
             "if b.aux or b.typo then return nil end",
             "local MAX_LABELS = 9",
             "local MAX_CACHE = 256",
@@ -232,6 +232,20 @@ class TestHookLuaStaticInvariants(unittest.TestCase):
         # Note: `elseif` contains `if` only as part of `elseif`, excluded by \b word boundary
         ends = len(re.findall(r"\bend\b", code))
         self.assertEqual(openers, ends, f"unbalanced Lua blocks: openers={openers}, ends={ends}")
+
+    def test_nil_safety_guards_on_utf8_len_and_on_key_input(self) -> None:
+        src = HOOK_PATH.read_text(encoding="utf-8")
+        self.assertIn('utf8.len(last.text or "")', src)
+        self.assertNotIn("utf8.len(last.text)", src)
+        self.assertIn('local layout_input = info.input or ""', src)
+        self.assertIn('layout_input:gsub("V", ""):find("%u")', src)
+
+    def test_e2e_harness_uses_try_finally_and_trash_cleanup(self) -> None:
+        src = (REPO / "tests" / "test_emoji_suggest.py").read_text(encoding="utf-8")
+        self.assertIn("finally:", src)
+        self.assertIn("if initialized and RimeFinalize is not None:", src)
+        self.assertIn('"/usr/bin/trash"', src)
+        self.assertNotIn("shutil.rmtree(", src)
 
 
 if __name__ == "__main__":

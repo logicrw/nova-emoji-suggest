@@ -227,7 +227,8 @@ return {
         local info = nova.layout(ctx)
         if not info or info.is_table or info.input == "" then return nil end
         -- 红线 1：含辅助码或反引号时立刻退出
-        if info.input:gsub("V", ""):find("%u") or info.input:find("`", 1, true) then
+        local layout_input = info.input or ""
+        if layout_input:gsub("V", ""):find("%u") or layout_input:find("`", 1, true) then
             return nil
         end
 
@@ -307,7 +308,7 @@ return {
                 local alt_to = input_len
 
                 -- 若整串未命中，但多块长句末尾词块已展开概览（如配合 last-word-alts）且为 >=2 字词，联想末词表情
-                if not match_emojis and n_blocks > 1 and last.overview and (utf8.len(last.text) or 0) >= 2 then
+                if not match_emojis and n_blocks > 1 and last.overview and (utf8.len(last.text or "") or 0) >= 2 then
                     local tail_emojis = lookup_emojis(last.text)
                     if tail_emojis then
                         match_emojis = tail_emojis
@@ -381,7 +382,8 @@ return {
         local info = nova.layout(ctx)
         if not info or info.is_table then return nil end
         if code == SEMICOLON and layout_uses_semicolon(info.id) then return nil end
-        if info.input:gsub("V", ""):find("%u") or info.input:find("`", 1, true) then
+        local layout_input = info.input or ""
+        if layout_input:gsub("V", ""):find("%u") or layout_input:find("`", 1, true) then
             return nil
         end
 
